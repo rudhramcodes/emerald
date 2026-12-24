@@ -14,36 +14,6 @@ def save(im, name, w, q=80):
     if im.width > w: im = im.resize((w, round(im.height * w / im.width)), Image.LANCZOS)
     im.save(OUT / f"{name}.webp", quality=q, method=5)
 
-def plate(im, name, night_im, w=3600):
-    for s, i in (("", im), ("-night", night_im)):
-        save(i, name + s, w)
-        save(i, name + s + "-m", 1900, 76)
-
-def night(im, lamps=(), windows=None):
-    """Dusk grade: cool and darken, keep warm bright pixels lit, add lamp glow at fractional points."""
-    a = np.asarray(im, np.float32) / 255
-    L = lum(a)[..., None]
-    n = (L * .55 + a * .45) ** 1.25 * np.array([.24, .31, .52], np.float32)
-    h, w = L.shape[:2]
-    lit = np.zeros((h, w, 1), np.float32)
-    if windows is not None:
-        lab, k = nd.label(nd.binary_opening(windows, iterations=2))
-        on = np.random.default_rng(7).random(k + 1); on[0] = 0
-        g = np.where(on > .45, on, 0)[lab].astype(np.float32)
-        lit = nd.gaussian_filter(g, 1.2)[..., None]
-        n = n * (1 - lit) + lit * (np.array([1, .72, .38], np.float32) * (.45 + .75 * L))
-    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
-    for fx, fy, r, p in lamps:
-        d = ((xx - fx * w) ** 2 + (yy - fy * h) ** 2) / (r * w) ** 2
-        g = (np.exp(-d * 2.2) * p)[..., None]
-        n = n + g * (a * np.array([1.15, .78, .42], np.float32) + np.array([.10, .055, .015], np.float32))
-    small = lit[::4, ::4, 0]
-    if small.any():
-        b = nd.zoom(nd.gaussian_filter(small, 8), 4, order=1)
-        b = np.pad(b, ((0, max(0, h - b.shape[0])), (0, max(0, w - b.shape[1]))))[:h, :w, None]
-        n = n + b * np.array([.32, .19, .07], np.float32)
-    return Image.fromarray((np.clip(n, 0, 1) * 255).astype(np.uint8))
-
 def tower_src():
     return load("EMERALD.jpg").crop((36, 34, 3297, 5176))
 
@@ -84,32 +54,7 @@ def tower():
     out += np.random.default_rng(1).normal(0, 1.1, out.shape[:2])[..., None]
     out = out.clip(0, 255)
     im = Image.fromarray(out.astype(np.uint8))
-    r, g, b = (out[..., i] for i in range(3))
-    win = (b > r * 1.18) & (b > 45)
-    X = (np.arange(W) - x0) / w; Y = np.arange(H) / H
-    inside = (X[None] > .315) & (X[None] < .625) & (Y[:, None] > .17) & (Y[:, None] < .72)
-    # sky sits above the crown, whose edge climbs left to right
-    crown = np.interp(X, [.30, .40, .50, .56, .60, .64], [.335, .315, .27, .205, .15, .12])
-    inside &= Y[:, None] > crown[None] 
-    plate(im, "tower", night(im, [((x0 + w * f) / W, .945, .05, .9) for f in (.28, .4, .5, .6, .7)], win & inside), 4268)
-    return x0 / W, w / W
-
-def arrival():
-    im = tower_src().crop((0, 3290, 3261, 5124))
-    plate(im, "arrival", night(im, [(x, .80, .09, 1.0) for x in (.25, .36, .47, .58)] + [(.70, .74, .06, .9)] + [(x, .45, .07, .45) for x in (.3, .45, .62)]))
-
-def roof():
-    im = load("Final_Render_cam-14.jpg")
-    pts = [(1400 + 2 * x, 500 + 2 * y) for x, y in ((460, 690), (400, 570), (770, 520), (950, 400), (620, 330), (210, 860), (990, 920), (740, 1010))]
-    plate(im, "roof", night(im, [(x / 5000, y / 3750, .035, 1.0) for x, y in pts]))
-
-def garden():
-    im = load("Final_Render_cam-13.jpg")
-    plate(im, "garden", night(im, [(x / 1400, y / 700, r, p) for x, y, r, p in ((320, 325, .07, 1), (435, 325, .07, 1), (550, 325, .07, 1), (645, 175, .05, 1.2), (280, 505, .05, .7), (500, 470, .06, .8), (800, 500, .08, .6), (1000, 500, .08, .6), (555, 65, .02, .9), (760, 70, .03, .9), (755, 170, .03, .9))]))
-
-def kids():
-    im = load("Final_Render_cam-15.jpg")
-    plate(im, "kids", night(im, [(.53, .30, .12, 1.25), (.49, .62, .10, .8), (.22, .55, .07, .7), (.70, .62, .07, .7)]))
+    save(im, "tower", 4268)
 
 ROOMS = dict(lawn="Final_Render_cam-06.jpg", yoga="Final_Render_cam-08.jpg", lounge="Final_Render_cam-09.jpg",
     dining="Final_Render_cam-04.jpg", tables="Final_Render_cam-05.jpg", tennis="Final_Render_cam-03.jpg",
@@ -125,7 +70,5 @@ def crops():
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
     with ProcessPoolExecutor(4) as ex:
-        t = ex.submit(tower)
-        rest = [ex.submit(f) for f in (arrival, roof, garden, kids, crops)] + [ex.submit(room, n) for n in ROOMS]
+        rest = [ex.submit(f) for f in (tower, crops)] + [ex.submit(room, n) for n in ROOMS]
         for r in rest: r.result()
-        print("tower x0,w fraction", t.result())
