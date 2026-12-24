@@ -262,11 +262,10 @@ addEventListener('resize', () => { if (!gl) return; fit(); if (!busy && !room) {
 
 // ---------- interface state ----------
 const current = (b, on) => on ? b.setAttribute('aria-current', 'true') : b.removeAttribute('aria-current');
-let pointed = null;                      // tab under the mouse: the pill visits it, then goes home to the current one
 function placePill() {
-  const lit = $('#lit'), all = lit.getBoundingClientRect(), tabs = [...$('#tabs').querySelectorAll('button')];
-  const tab = lit.children[tabs.indexOf(pointed || tabs.find(b => b.hasAttribute('aria-current')))].getBoundingClientRect();
-  lit.style.clipPath = `inset(var(--press) calc(${all.right - tab.right}px + var(--press)) var(--press) calc(${tab.left - all.left}px + var(--press)) round 99px)`;
+  const lit = $('#lit'), all = lit.getBoundingClientRect();
+  const tab = lit.children[[...$('#tabs').querySelectorAll('button')].findIndex(b => b.hasAttribute('aria-current'))].getBoundingClientRect();
+  lit.style.clipPath = `inset(0 ${all.right - tab.right}px 0 ${tab.left - all.left}px round 99px)`;
 }
 function mark(id, n) {
   const s = SCENES[id];
@@ -296,8 +295,6 @@ function showFloor() {
 for (const [id, s] of Object.entries(SCENES)) s.id = id;
 $('#tabs').append(...Object.values(SCENES).map(s => { const b = el('button', { textContent: s.label, onclick: () => go(s.id) }); b.dataset.id = s.id; return b; }),
   el('div', { id: 'lit', ariaHidden: 'true' }, ...Object.values(SCENES).map(s => el('span', { textContent: s.label }))));
-$('#tabs').addEventListener('pointerover', e => { const b = e.pointerType === 'mouse' && e.target.closest('button'); if (b && b !== pointed) { pointed = b; placePill(); } });
-$('#tabs').addEventListener('pointerleave', () => { if (pointed) { pointed = null; placePill(); } });
 new ResizeObserver(() => {               // font arrived or phone layout: jump, do not slide
   if (!$('#tabs [aria-current]')) return;
   $('#lit').style.transition = 'none'; placePill(); $('#lit').offsetWidth; $('#lit').style.transition = '';
