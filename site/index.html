@@ -4,21 +4,23 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Emerald | Explore the tower, floor by floor</title>
-<meta name="description" content="Walk around Emerald: pick a floor, fly to the rooftop garden, look around the play areas, lobby, hall and gym.">
+<meta name="description" content="Walk around Emerald in 3D: open any floor, step into the rooms, and visit the rooftop, garden, play areas, lobby, hall and gym.">
 <meta name="theme-color" content="#0d1a17">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path fill='%232f8f83' d='M9 3h14l6 8-13 18L3 11z'/></svg>">
-<link rel="preload" as="image" href="img/tower.webp">
+<link rel="modulepreload" href="vendor/three.js">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600&display=swap">
 <link rel="stylesheet" href="style.css">
 </head>
-<body>
+<body class="loading busy">
 <main id="stage" aria-label="Interactive view of the Emerald building">
-  <div id="plates"></div>
+  <canvas id="view" tabindex="0" aria-label="3D model of Emerald. Drag or use the arrow keys to turn, scroll or press plus and minus to zoom."></canvas>
+  <canvas id="still" aria-hidden="true"></canvas>
   <div class="shade" aria-hidden="true"></div>
   <div id="spots"></div>
-  <div id="card" class="glass" aria-hidden="true"><span class="eyebrow">Choose your floor</span><strong></strong><span class="note"></span></div>
+  <div id="card" class="glass" aria-hidden="true"><span class="eyebrow">Choose your floor</span><strong></strong><span class="note">2 flats, 3 BHK each</span></div>
+  <p id="load" role="status">Building the 3D tower</p>
 </main>
 
 <header>
@@ -35,7 +37,8 @@
 <section id="floor" class="glass" hidden aria-label="Selected floor">
   <span class="eyebrow">Residences</span>
   <h2></h2>
-  <p>Floor plan, sizes and price on request.</p>
+  <p>Sample layout, not the final plan.<span> Sizes and price on request.</span></p>
+  <div class="switch" role="group" aria-label="Flat"><button id="flatA" aria-pressed="true">Flat A</button><button id="flatB" aria-pressed="false">Flat B</button></div>
   <div class="row">
     <button class="pill" data-enquire>Ask about this floor</button>
     <button class="round" id="up" aria-label="One floor up">↑</button>
@@ -52,18 +55,17 @@
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.500 4 8.500 8.500 0 1 0 20 14.500z"/></svg>
     <output>5:15 PM</output>
   </label>
-  <p id="fine">Outdoor views are artist's renders</p>
+  <p id="fine">3D model based on the project's renders. Proportions are approximate.</p>
 </footer>
 
 <dialog id="viewer" aria-labelledby="vTitle">
   <div class="frame">
-    <canvas tabindex="0" aria-label="Drag, or use the arrow keys, to look around"></canvas>
-    <img alt="" hidden>
+    <div class="photo" hidden><img alt=""></div>
     <video muted loop playsinline controls hidden></video>
-    <div class="dial"><svg viewBox="-20 -20 40 40" aria-hidden="true"><circle r="19"/><path d="M0 0L-7-15A16.500 16.500 0 0 1 7-15z"/></svg><div><b>90°</b><span>Drag to look around</span></div></div>
+    <div class="dial"><svg viewBox="-20 -20 40 40" aria-hidden="true"><circle r="19"/><path d="M0 0L-7-15A16.500 16.500 0 0 1 7-15z"/></svg><div><b>0°</b><span>Drag to look around</span></div></div>
     <button class="round close" aria-label="Close">✕</button>
   </div>
-  <div class="cap"><div><span class="eyebrow"></span><h2 id="vTitle"></h2></div><button class="pill" data-enquire>Book a viewing</button></div>
+  <div class="cap"><div><span class="eyebrow"></span><h2 id="vTitle"></h2></div><div class="switch" id="mode" role="group" aria-label="Show"><button id="model">3D</button><button id="real">Render</button></div><button class="pill" data-enquire>Book a viewing</button></div>
 </dialog>
 
 <dialog id="enquire" aria-labelledby="eTitle">
@@ -73,6 +75,6 @@
   <div class="row"></div>
 </dialog>
 <noscript><p class="nojs">Please turn on JavaScript to explore Emerald.</p></noscript>
-<script src="app.js"></script>
+<script type="module" src="app.js"></script>
 </body>
 </html>
